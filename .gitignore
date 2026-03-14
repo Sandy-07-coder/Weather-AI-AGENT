@@ -1,0 +1,23 @@
+# --- Secrets & Config ---
+.env
+.env.local
+secrets.json
+
+# --- Python / Virtual Environments ---
+venv/
+env/
+.venv/
+bin/
+lib/
+include/
+*.pyc
+__pycache__/
+
+# --- Docker & Logs ---
+.dockerignore
+*.log
+docker-compose.override.yml
+
+# --- OS Specific ---
+.DS_Store
+Thumbs.db
