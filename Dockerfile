@@ -1,32 +1,25 @@
-# ── Stage 1: Build dependencies ──────────────────────────────────────────────
-FROM python:3.12-slim AS builder
+FROM python:3.12-slim
 
+# Set working directory
 WORKDIR /app
 
-# Install build tools for any native extensions
+# Install OS-level build deps (needed for some Python packages)
 RUN apt-get update && apt-get install -y --no-install-recommends \
     gcc \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy and install dependencies into a prefix directory
+# Install Python dependencies first (docker layer cache optimisation)
 COPY requirements.txt .
-RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
 
-# ── Stage 2: Production image ─────────────────────────────────────────────────
-FROM python:3.12-slim
-
-WORKDIR /app
-
-# Copy installed packages from builder stage
-COPY --from=builder /install /usr/locali
-
-# Copy application source code
+# Copy application source
 COPY agent.py .
 COPY server.py .
-# .env is NOT baked into the image; pass secrets via environment variables at runtime
-# e.g. docker run -e GROQ_API_KEY=... or use a .env file with --env-file
 
-EXPOSE 8000
+# Render injects $PORT at runtime; default to 8000 for local docker runs
+ENV PORT=8000
 
-# Run with uvicorn (single worker; scale with replicas / --workers if needed)
-CMD ["uvicorn", "server:app", "--host", "0.0.0.0", "--port", "8000"]
+EXPOSE $PORT
+
+# Use shell form so $PORT is expanded at runtime
+CMD uvicorn server:app --host 0.0.0.0 --port $PORT
